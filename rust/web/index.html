@@ -26,10 +26,11 @@
       <nav class="tabs" aria-label="Разделы">
         <button type="button" class="tab active" data-tab="calc">Калькулятор</button>
         <button type="button" class="tab" data-tab="profit">Прибыль</button>
+        <button type="button" class="tab" data-tab="auction">Аукцион</button>
       </nav>
 
       <div class="top-meta">
-        <span class="chip">МЯКОТЬ · СКУПКА</span>
+        <span class="chip" id="top-chip">МЯКОТЬ · СКУПКА</span>
       </div>
     </header>
 
@@ -66,7 +67,7 @@
       <div class="section-head">
         <div>
           <h1>Расчёт прибыли</h1>
-          <p>Газовый баллон и светящийся сахар. Цену можно выбрать из ранее введённых или ввести вручную.</p>
+          <p>Газовый баллон, светящийся сахар и теломераза. Цену можно выбрать из ранее введённых или ввести вручную.</p>
         </div>
         <div class="head-actions">
           <button type="button" class="btn ghost small" id="profit-copy">Копировать расчёт</button>
@@ -150,9 +151,84 @@
       </div>
     </main>
 
+    <main id="view-auction" class="view">
+      <div class="section-head">
+        <div>
+          <h1>Аукцион</h1>
+          <p>Активные лоты, цены и история продаж в реальном времени — через открытый веб-API lunar-zone.ru (регион RU), без ключей. Открытый предмет обновляется автоматически каждые 15 секунд.</p>
+        </div>
+        <div class="head-stats">
+          <span class="stat" id="auc-api-state"><b>API</b> проверяю…</span>
+          <span class="stat" id="auc-rate-state" hidden><b>—</b> лимит</span>
+        </div>
+      </div>
+
+      <!-- Рабочая область -->
+      <div class="auc-workspace" id="auc-workspace" hidden>
+        <div class="auc-layout">
+          <aside class="auc-side" aria-label="Поиск и каталог торгуемых предметов">
+            <div class="side-card auc-search-card">
+              <div class="side-title">Поиск по аукциону</div>
+              <div class="auc-search-row">
+                <div class="auc-search-input">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+                  <input id="auc-search" type="search" placeholder="Магма, рюкзак, 9А-91…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Поиск предмета на аукционе" />
+                </div>
+                <button type="button" class="auc-clear-btn" id="auc-search-clear" aria-label="Очистить поиск" title="Очистить поиск" hidden>✕</button>
+              </div>
+              <p class="auc-search-hint" id="auc-search-hint">В каталоге 1 709 предметов. Открой любой — лоты, цены за штуку и история продаж загрузятся без ключей.</p>
+
+              <div class="auc-scan" id="auc-scan">
+                <div class="auc-scan-controls" id="auc-scan-controls">
+                  <select id="auc-scan-scope" aria-label="Что проверить"></select>
+                  <button type="button" class="btn ghost small" id="auc-scan-start">Проверить</button>
+                </div>
+                <label class="auc-check" id="auc-scan-force-wrap" title="Проверить заново, даже если результаты уже есть в кэше">
+                  <input type="checkbox" id="auc-scan-force" /> <span>проверить заново</span>
+                </label>
+                <div class="auc-scan-progress" id="auc-scan-progress" hidden>
+                  <div class="auc-scan-line"><span id="auc-scan-text">Проверяю…</span><b id="auc-scan-percent">0%</b></div>
+                  <div class="auc-progress"><i id="auc-scan-bar"></i></div>
+                  <div class="auc-scan-foot">
+                    <span id="auc-scan-eta"></span>
+                    <button type="button" class="link-btn" id="auc-scan-stop">Остановить</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="side-card auc-catalog-card">
+              <div class="auc-catalog-head">
+                <div class="side-title">Торгуемые предметы <span class="auc-count" id="auc-catalog-count"></span></div>
+                <button type="button" class="link-btn" id="auc-catalog-reset" title="Сбросить фильтры">Сбросить</button>
+              </div>
+              <div class="auc-filters">
+                <select id="auc-filter-group" aria-label="Категория предметов"></select>
+                <select id="auc-filter-rarity" aria-label="Редкость"></select>
+              </div>
+              <div class="auc-candidates" id="auc-candidates" hidden></div>
+              <div class="auc-catalog" id="auc-catalog" role="list"></div>
+              <button type="button" class="btn ghost small auc-row-more" id="auc-catalog-more" hidden>Показать ещё</button>
+            </div>
+          </aside>
+
+          <section class="auc-main" id="auc-main" aria-label="Аукцион выбранного предмета">
+            <div class="auc-empty" id="auc-empty"></div>
+            <div id="auc-detail" hidden></div>
+          </section>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Подсказка графика вне <main class="view">: у .view есть transform-анимация,
+         которая ломает position: fixed у вложенных элементов. -->
+    <div id="auc-tooltip" class="auc-tooltip" hidden></div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </div>
 
   <script src="app.js"></script>
+  <script src="auction-catalog.js"></script>
+  <script src="auction.js"></script>
 </body>
 </html>

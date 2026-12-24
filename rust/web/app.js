@@ -11,7 +11,8 @@ const CALC_ITEMS = [
 
 const PROFIT_ITEMS = [
   { id: "gas", name: "Газовый баллон", category: "предмет", price: 0, c1: "#8ec5ff", c2: "#3b82f6", img: "img/gas.png" },
-  { id: "sugar", name: "Светящийся сахар", category: "клановый ресурс", price: 0, c1: "#7ce8f7", c2: "#06b6d4", img: "img/sugar.png" }
+  { id: "sugar", name: "Светящийся сахар", category: "клановый ресурс", price: 0, c1: "#7ce8f7", c2: "#06b6d4", img: "img/sugar.png" },
+  { id: "telomerase", name: "Теломераза", category: "материал", price: 0, c1: "#ffe08a", c2: "#eab308", img: "img/telomerase.png" }
 ];
 
 const ALL_ITEMS = [...CALC_ITEMS, ...PROFIT_ITEMS];
@@ -89,7 +90,7 @@ function defaultState() {
     calcQty: emptyQuantities(CALC_ITEMS),
     profitQty: emptyQuantities(PROFIT_ITEMS),
     profitPct: emptyQuantities(PROFIT_ITEMS),
-    priceHistory: { gas: [], sugar: [] },
+    priceHistory: { gas: [], sugar: [], telomerase: [] },
     initialBalance: 0,
     onAccount: 0
   };
@@ -114,6 +115,7 @@ function loadState() {
   if (!saved || typeof saved !== "object") return base;
 
   if (saved.activeTab === "profit") base.activeTab = "profit";
+  if (saved.activeTab === "auction") base.activeTab = "auction";
 
   for (const item of ALL_ITEMS) {
     const price = savedValue(saved.prices, item.id);
@@ -347,7 +349,10 @@ function switchTab(tab, { scroll = true } = {}) {
   state.activeTab = tab;
   $$(".tab").forEach((button) => button.classList.toggle("active", button.dataset.tab === tab));
   $$(".view").forEach((view) => view.classList.toggle("active", view.id === `view-${tab}`));
+  const chip = $("#top-chip");
+  if (chip) chip.textContent = tab === "auction" ? "АУКЦИОН · RU" : "МЯКОТЬ · СКУПКА";
   saveSoon();
+  if (tab === "auction" && window.AuctionTab) window.AuctionTab.activate();
   if (scroll) window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -663,6 +668,8 @@ function bindEvents() {
     }
 
     if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return;
+    // The auction tab handles Enter on its own inputs.
+    if (event.target.closest("#view-auction")) return;
     event.preventDefault();
     calculate();
   });

@@ -1,11 +1,13 @@
 #![windows_subsystem = "windows"]
 
+mod auction;
+
 use std::ffi::c_void;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use tao::dpi::{LogicalPosition, LogicalSize};
 use tao::event::{Event, WindowEvent};
-use tao::event_loop::{ControlFlow, EventLoop};
+use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tao::platform::windows::WindowExtWindows;
 use tao::window::{Icon, WindowBuilder};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
@@ -22,7 +24,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use wry::{WebContext, WebViewBuilder, WebViewExtWindows};
 
 const TITLE: &str = "Stalzone — калькулятор закупки";
-const WEB_VERSION: &str = "rust-1";
+const WEB_VERSION: &str = "rust-11";
 const ICON_BYTES: &[u8] = include_bytes!("../app.ico");
 
 struct Asset {
@@ -34,6 +36,8 @@ const ASSETS: &[Asset] = &[
     Asset { path: "index.html", bytes: include_bytes!("../web/index.html") },
     Asset { path: "styles.css", bytes: include_bytes!("../web/styles.css") },
     Asset { path: "app.js", bytes: include_bytes!("../web/app.js") },
+    Asset { path: "auction-catalog.js", bytes: include_bytes!("../web/auction-catalog.js") },
+    Asset { path: "auction.js", bytes: include_bytes!("../web/auction.js") },
     Asset { path: "img/sweettooth.png", bytes: include_bytes!("../web/img/sweettooth.png") },
     Asset { path: "img/saltweed.png", bytes: include_bytes!("../web/img/saltweed.png") },
     Asset { path: "img/spiritfruit.png", bytes: include_bytes!("../web/img/spiritfruit.png") },
@@ -42,9 +46,10 @@ const ASSETS: &[Asset] = &[
     Asset { path: "img/dust.png", bytes: include_bytes!("../web/img/dust.png") },
     Asset { path: "img/gas.png", bytes: include_bytes!("../web/img/gas.png") },
     Asset { path: "img/sugar.png", bytes: include_bytes!("../web/img/sugar.png") },
+    Asset { path: "img/telomerase.png", bytes: include_bytes!("../web/img/telomerase.png") },
 ];
 
-fn app_dir() -> PathBuf {
+pub(crate) fn app_dir() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
@@ -73,7 +78,8 @@ fn main() {
         log(&format!("asset extraction failed: {error}"));
     }
 
-    let event_loop = EventLoop::new();
+    let event_loop = EventLoopBuilder::<auction::UserEvent>::with_user_event().build();
+    let ipc_proxy = event_loop.create_proxy();
     let mut builder = WindowBuilder::new()
         .with_title(TITLE)
         .with_inner_size(LogicalSize::new(1280.0, 860.0))
@@ -105,6 +111,9 @@ fn main() {
         .with_url("about:blank")
         .with_background_color((8, 11, 14, 255))
         .with_devtools(false)
+        .with_ipc_handler(move |request| {
+            auction::handle_message(request.body().clone(), ipc_proxy.clone());
+        })
         .build(&window)
     {
         Ok(webview) => webview,
@@ -125,12 +134,17 @@ fn main() {
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
-        if let Event::WindowEvent {
-            event: WindowEvent::CloseRequested,
-            ..
-        } = event
-        {
-            *control_flow = ControlFlow::Exit;
+        match event {
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                ..
+            } => {
+                *control_flow = ControlFlow::Exit;
+            }
+            Event::UserEvent(auction::UserEvent::Eval(script)) => {
+                let _ = webview.evaluate_script(&script);
+            }
+            _ => {}
         }
     });
 }
@@ -146,7 +160,9 @@ fn configure_webview(webview: &wry::WebView, www_dir: &Path) -> windows::core::R
         settings.SetIsStatusBarEnabled(false)?;
         settings.SetIsZoomControlEnabled(false)?;
         settings.SetAreHostObjectsAllowed(false)?;
-        settings.SetIsWebMessageEnabled(false)?;
+        // The auction tab talks to the native layer through web messages
+        // (`window.chrome.webview.postMessage` → wry IPC handler).
+        settings.SetIsWebMessageEnabled(true)?;
 
         if let Ok(settings3) = settings.cast::<ICoreWebView2Settings3>() {
             let _ = settings3.SetAreBrowserAcceleratorKeysEnabled(false);
