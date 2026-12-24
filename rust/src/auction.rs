@@ -8,7 +8,7 @@
 //! results back to the page as `window.__nativeReply({...})`.
 //!
 //! Two auction sources are supported:
-//! - `public` (default): the open web API of lunar-zone.ru, region RU, no keys;
+//! - `public` (default): the open web API, region RU, no keys;
 //! - `official`: `eapi.stalzone.com` with the user's own EXBO API keys.
 //! Credentials are only ever attached to official API requests.
 
@@ -377,7 +377,7 @@ fn dispatch(id: &str, cmd: &str, args: &[String]) -> String {
                             "/web-api/auction/live/history?item={item}&region=ru&limit={limit}&offset={offset}"
                         )
                     };
-                    // No credentials and no cache-busting headers: lunar-zone.ru
+                    // No credentials and no cache-busting headers on the open API
                     // serves fresh data from its own cache far faster than the
                     // upstream auction API answers.
                     unsafe { http_get(host, &path, None, provider) }

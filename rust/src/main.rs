@@ -24,7 +24,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use wry::{WebContext, WebViewBuilder, WebViewExtWindows};
 
 const TITLE: &str = "Stalzone — калькулятор закупки";
-const WEB_VERSION: &str = "rust-11";
+const WEB_VERSION: &str = "rust-12";
 const ICON_BYTES: &[u8] = include_bytes!("../app.ico");
 
 struct Asset {

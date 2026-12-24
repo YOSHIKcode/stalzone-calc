@@ -3,8 +3,7 @@
 /*
  * Вкладка «Аукцион».
  *
- * Данные идут без ключей через открытый веб-API lunar-zone.ru
- * (web-api/auction/live, регион RU). Запросы выполняет нативный мост
+ * Данные идут без ключей через открытый API (web-api/auction/live, регион RU). Запросы выполняет нативный мост
  * Stalzone.exe (WinHTTP): страница живёт на https://stalzone.app и не может
  * обращаться к API напрямую из-за CORS.
  */
@@ -123,7 +122,7 @@
   };
   const roundClamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-  // Источник всегда публичный: открытый веб-API lunar-zone.ru, без ключей.
+  // Источник всегда открытый: открытый API, без ключей.
   const isPublicSource = () => true;
   // Подчищаем настройку выбора источника, оставшуюся от старых версий.
   try {
@@ -522,7 +521,7 @@
     const resetTxt = rate.reset ? ` · сброс ${clock(rate.reset)}` : "";
     el.hidden = false;
     el.innerHTML = `<b>${esc(remaining)}</b>${esc(limit)}${esc(resetTxt)}`;
-    el.title = `Остаток лимита источника (lunar-zone.ru) из заголовков X-RateLimit-Remaining / X-RateLimit-Limit; сброс — по X-RateLimit-Reset.`;
+    el.title = `Остаток лимита открытого API из заголовков X-RateLimit-Remaining / X-RateLimit-Limit; сброс — по X-RateLimit-Reset.`;
   }
 
   // Сколько ждать до следующего запуска запроса, чтобы растянуть остаток лимита до сброса.
@@ -550,9 +549,9 @@
       case 400:
         return "Источник отклонил параметры запроса (HTTP 400)";
       case 401:
-        return "Публичный источник отклонил запрос (HTTP 401). Попробуй ещё раз позже.";
+        return "Открытый API отклонил запрос (HTTP 401). Попробуй ещё раз позже.";
       case 403:
-        return "Публичный источник отклонил запрос (HTTP 403). Попробуй ещё раз позже.";
+        return "Открытый API отклонил запрос (HTTP 403). Попробуй ещё раз позже.";
       case 404:
         return "Предмет не найден (HTTP 404)";
       case 408:
@@ -590,7 +589,7 @@
     return new ApiError(message, status, false);
   }
 
-  // Публичный источник обрабатывает лоты и историю параллельно (2 запроса одновременно).
+  // Открытый API обрабатывает лоты и историю параллельно (2 запроса одновременно).
   const queue = [];
   let queueRunning = 0;
   const queueLimit = () => 2;
@@ -810,7 +809,7 @@
       <h3>${fallback.length ? "Выбери предмет — покажу лоты и продажи" : "Найди предмет"}</h3>
       <p>Выбери предмет в каталоге слева или найди его по названию — активные лоты, цены за штуку и история продаж загрузятся сразу.</p>
       ${buttons ? `<div class="auc-quick">${buttons}</div>` : ""}
-      <p class="auc-empty-keys">Публичные данные аукциона RU · автообновление открытого предмета каждые 15 секунд.</p>`;
+      <p class="auc-empty-keys">Открытые данные аукциона RU · автообновление открытого предмета каждые 15 секунд.</p>`;
   }
 
   function clearDetail() {
@@ -874,7 +873,7 @@
     workspace.hidden = false;
     const scanBox = elById("auc-scan");
     if (scanBox) scanBox.hidden = true;
-    setApiState("публичный API", "Источник — открытый веб-API lunar-zone.ru (регион RU). Ключи не нужны; открытый предмет обновляется каждые 15 с.");
+    setApiState("открытый", "Источник — открытый API (регион RU). Ключи не нужны; открытый предмет обновляется каждые 15 с.");
     ensureWorkspace();
     renderDetail();
     tick();
